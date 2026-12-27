@@ -32,4 +32,6 @@ http://127.0.0.1:5500/<version> just paste the version you want below
 7.4= Catalog7.4.html
 8.0= Catalog8.0.html
 
+you may not find 'catalog8.0html' because it was deleted due to Private reasons.
+
   

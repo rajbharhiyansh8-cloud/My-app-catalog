@@ -1,0 +1,963 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#0B0D10">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<title>Catalog</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=swap');
+
+  :root{
+    --xbox: #3BB143;
+    --xbox-dim: #1E4E22;
+    --todo: #E8A33D;
+    --todo-dim: #4A3A1C;
+    --notes: #5B7FDE;
+    --notes-dim: #232F52;
+    --danger: #D95C4A;
+  }
+
+  /* ---- DARK (default) ---- */
+  .device{
+    --bg: #0B0D10;
+    --surface: #14171C;
+    --surface-hi: #1B1F26;
+    --line: #262B33;
+    --text: #F2F4F6;
+    --text-dim: #8B9198;
+    --overlay: rgba(11,13,16,0.72);
+  }
+  /* ---- LIGHT ---- */
+  .device.light{
+    --bg: #F4F3EF;
+    --surface: #FFFFFF;
+    --surface-hi: #FBFAF8;
+    --line: #E3E1DB;
+    --text: #191A1C;
+    --text-dim: #6B6E73;
+    --overlay: rgba(244,243,239,0.82);
+    --xbox-dim: #DBF1DD;
+    --todo-dim: #FBE9CD;
+    --notes-dim: #DEE5FA;
+  }
+
+  *{ box-sizing: border-box; }
+  html, body{ margin:0; padding:0; }
+  body{
+    font-family: 'Inter', sans-serif;
+    min-height: 100vh;
+    display:flex;
+    justify-content:center;
+    background: #050607;
+  }
+
+  .device{
+    width: 100%;
+    max-width: 480px;
+    min-height: 100vh;
+    background: var(--bg);
+    color: var(--text);
+    position: relative;
+    overflow: hidden;
+    background-size: cover;
+    background-position: center;
+    transition: background-color 0.3s ease, color 0.3s ease;
+  }
+
+  .bg-scrim{
+    position:absolute; inset:0;
+    background: var(--overlay);
+    z-index:0;
+    pointer-events:none;
+  }
+
+  .device::before{
+    content:'';
+    position:absolute;
+    top:-120px; left:50%;
+    width:420px; height:420px;
+    transform: translateX(-50%);
+    border-radius:50%;
+    filter: blur(80px);
+    opacity:0.16;
+    background: var(--glow, #3BB143);
+    transition: background 0.5s ease;
+    pointer-events:none;
+    z-index:0;
+  }
+  .device.view-xbox{ --glow: #3BB143; }
+  .device.view-todo{ --glow: #E8A33D; }
+  .device.view-notes{ --glow: #5B7FDE; }
+  .device.view-settings{ --glow: #8B9198; }
+  .device.view-auth{ --glow: #3BB143; }
+
+  .screen{
+    position: relative;
+    z-index: 1;
+    padding: 28px 20px 40px;
+  }
+
+  .sub-view{ display:none; }
+  .sub-view.active{ display:block; }
+
+  /* ---------- AUTH ---------- */
+  .auth-wrap{ padding-top: 40px; }
+  .auth-logo{ text-align:center; margin-bottom: 34px; }
+  .auth-logo h1{
+    font-family:'Space Grotesk', sans-serif;
+    font-size: 30px;
+    font-weight:700;
+    margin:0 0 6px;
+  }
+  .auth-logo h1 span{ color: var(--xbox); }
+  .auth-logo p{ color: var(--text-dim); font-size: 13.5px; margin:0; }
+
+  .auth-tabs{
+    display:flex;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 4px;
+    margin-bottom: 22px;
+  }
+  .auth-tab{
+    flex:1; text-align:center; padding: 9px 0; border-radius: 9px;
+    font-size: 13.5px; font-weight:600; cursor:pointer; color: var(--text-dim);
+  }
+  .auth-tab.active{
+    background: var(--surface-hi); color: var(--text); box-shadow: 0 1px 0 var(--line);
+  }
+
+  .oauth-btn{
+    width:100%; display:flex; align-items:center; justify-content:center; gap: 10px;
+    background: var(--surface); border: 1px solid var(--line); color: var(--text);
+    border-radius: 11px; padding: 12px 14px; font-size: 14px; font-weight:600;
+    font-family:'Inter', sans-serif; cursor:pointer; margin-bottom: 10px;
+  }
+  .oauth-btn:hover{ background: var(--surface-hi); }
+  .oauth-icon{ font-size: 16px; width:18px; text-align:center; }
+
+  .divider{
+    display:flex; align-items:center; gap: 10px; color: var(--text-dim);
+    font-size: 12px; margin: 18px 0;
+  }
+  .divider::before, .divider::after{ content:''; flex:1; height:1px; background: var(--line); }
+
+  .field{ margin-bottom: 12px; }
+  .field label{ display:block; font-size: 12.5px; color: var(--text-dim); margin-bottom: 6px; }
+  .field input{
+    width:100%; background: var(--surface); border: 1px solid var(--line); color: var(--text);
+    border-radius: 10px; padding: 11px 12px; font-size: 14px; font-family:'Inter', sans-serif;
+  }
+  .field input::placeholder{ color: var(--text-dim); }
+
+  .primary-btn{
+    width:100%; border:none; border-radius: 11px; padding: 12px 0;
+    font-size: 14.5px; font-weight:700; cursor:pointer; color:#0B0D10;
+    background: var(--xbox); margin-top: 6px; font-family:'Inter', sans-serif;
+  }
+  .primary-btn:hover{ filter: brightness(1.06); }
+
+  .auth-error{ color: var(--danger); font-size: 12.5px; margin: -2px 0 10px; min-height: 0; }
+
+  /* ---------- HOME ---------- */
+  header.home-head{
+    display:flex; align-items:flex-start; justify-content:space-between; padding: 8px 4px 24px;
+  }
+  .eyebrow{
+    font-size: 12px; letter-spacing: 0.16em; text-transform: uppercase;
+    color: var(--text-dim); margin: 0 0 6px;
+  }
+  h1.logo{
+    font-family: 'Space Grotesk', sans-serif; font-size: 34px; font-weight: 700;
+    margin: 0; letter-spacing: -0.01em;
+  }
+  h1.logo span{ color: var(--xbox); }
+
+  .head-actions{ display:flex; align-items:center; gap: 10px; margin-top: 4px; }
+  .icon-btn{
+    width: 38px; height:38px; border-radius: 10px; background: var(--surface);
+    border: 1px solid var(--line); display:flex; align-items:center; justify-content:center;
+    cursor:pointer; font-size: 16px; color: var(--text);
+  }
+  .icon-btn:hover{ background: var(--surface-hi); }
+  .avatar{
+    width: 38px; height:38px; border-radius: 50%; background: var(--xbox-dim);
+    color: var(--xbox); display:flex; align-items:center; justify-content:center;
+    font-weight:700; font-size: 14px; border: 1px solid rgba(59,177,67,0.35);
+  }
+
+  .rows{ display: flex; flex-direction: column; gap: 10px; margin-top: 22px; }
+
+  .row{
+    display:flex; align-items:center; gap: 16px; background: var(--surface);
+    border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px;
+    cursor: pointer; transition: transform 0.15s ease, background 0.15s ease;
+  }
+  .row:hover{ transform: translateY(-1px); background: var(--surface-hi); }
+  .row:active{ transform: translateY(0); }
+
+  .icon-badge{
+    width: 46px; height: 46px; min-width: 46px; border-radius: 12px;
+    display:flex; align-items:center; justify-content:center; font-size: 21px;
+  }
+  .icon-badge.xbox{ background: var(--xbox-dim); color: var(--xbox); border:1px solid rgba(59,177,67,0.35); }
+  .icon-badge.todo{ background: var(--todo-dim); color: var(--todo); border:1px solid rgba(232,163,61,0.35); }
+  .icon-badge.notes{ background: var(--notes-dim); color: var(--notes); border:1px solid rgba(91,127,222,0.35); }
+
+  .row-body{ flex:1; min-width:0; }
+  .row-title{ font-family: 'Space Grotesk', sans-serif; font-size: 16px; font-weight: 600; margin: 0 0 2px; }
+  .row-sub{ font-size: 13px; color: var(--text-dim); margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .chevron{ color: var(--text-dim); font-size: 18px; }
+
+  /* ---------- SUB VIEWS (apps + settings) ---------- */
+  .subhead{ display:flex; align-items:center; gap: 12px; margin-bottom: 20px; }
+  .back-btn{
+    background: var(--surface); border: 1px solid var(--line); color: var(--text);
+    width: 38px; height: 38px; border-radius: 10px; display:flex; align-items:center;
+    justify-content:center; cursor:pointer; font-size: 16px; flex-shrink:0;
+  }
+  .back-btn:hover{ background: var(--surface-hi); }
+  .subhead h2{ font-family:'Space Grotesk', sans-serif; font-size: 22px; margin:0; font-weight:700; }
+  .subhead .dot{ width:8px; height:8px; border-radius:50%; }
+  .view-xbox .dot{ background: var(--xbox); }
+  .view-todo .dot{ background: var(--todo); }
+  .view-notes .dot{ background: var(--notes); }
+  .view-settings .dot{ background: var(--text-dim); }
+
+  .add-row{ display:flex; gap:8px; margin-bottom: 18px; }
+  .add-row input, .add-row select, .add-row textarea{
+    flex:1; background: var(--surface); border: 1px solid var(--line); color: var(--text);
+    border-radius: 10px; padding: 11px 12px; font-size: 14px; font-family:'Inter', sans-serif;
+  }
+  .add-row textarea{ resize:none; min-height: 44px; }
+  .add-row input::placeholder, .add-row textarea::placeholder{ color: var(--text-dim); }
+
+  .add-btn{
+    border:none; border-radius: 10px; width: 44px; font-size: 18px; font-weight:700;
+    cursor:pointer; color: #0B0D10; flex-shrink:0;
+  }
+  .view-xbox .add-btn{ background: var(--xbox); }
+  .view-todo .add-btn{ background: var(--todo); }
+  .view-notes .add-btn{ background: var(--notes); }
+  .add-btn:hover{ filter: brightness(1.08); }
+
+  .list{ display:flex; flex-direction:column; gap: 8px; }
+
+  .item{
+    display:flex; align-items:flex-start; gap: 12px; background: var(--surface);
+    border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px;
+  }
+
+  .checkbox{
+    width: 20px; height: 20px; border-radius: 6px; border: 1.5px solid var(--text-dim);
+    flex-shrink:0; margin-top: 1px; cursor:pointer; display:flex; align-items:center;
+    justify-content:center; font-size: 12px; transition: all 0.15s ease;
+  }
+  .checkbox.checked{ background: var(--todo); border-color: var(--todo); color:#0B0D10; }
+
+  .item-text{ flex:1; min-width:0; }
+  .item-title{ font-size: 14.5px; line-height:1.4; margin:0; word-break: break-word; }
+  .item-title.done{ color: var(--text-dim); text-decoration: line-through; }
+  .item-meta{ font-size: 12px; color: var(--text-dim); margin: 4px 0 0; }
+
+  .status-chip{ font-size: 11px; padding: 3px 8px; border-radius: 6px; font-weight:600; white-space: nowrap; flex-shrink:0; }
+  .status-chip.playing{ background: rgba(59,177,67,0.16); color: var(--xbox); }
+  .status-chip.backlog{ background: rgba(139,145,152,0.16); color: var(--text-dim); }
+  .status-chip.completed{ background: rgba(91,127,222,0.16); color: var(--notes); }
+
+  .del-btn{ background:none; border:none; color: var(--text-dim); cursor:pointer; font-size: 16px; padding: 2px 4px; flex-shrink:0; }
+  .del-btn:hover{ color: var(--danger); }
+
+  .empty{ text-align:center; padding: 36px 12px; color: var(--text-dim); font-size: 14px; }
+  .empty .big{ font-size: 30px; margin-bottom: 8px; }
+
+  select{ -webkit-appearance:none; appearance:none; max-width: 108px; flex: 0 0 auto !important; }
+
+  /* ---------- SETTINGS ---------- */
+  .settings-group{ margin-bottom: 26px; }
+  .settings-label{
+    font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase;
+    color: var(--text-dim); margin: 0 0 10px; font-weight:600;
+  }
+
+  .account-card{
+    display:flex; align-items:center; gap: 12px; background: var(--surface);
+    border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; margin-bottom: 8px;
+  }
+  .account-card .info{ flex:1; min-width:0; }
+  .account-card .name{ font-size: 14.5px; font-weight:600; margin:0 0 2px; }
+  .account-card .method{ font-size: 12.5px; color: var(--text-dim); margin:0; }
+
+  .toggle-row{
+    display:flex; background: var(--surface); border: 1px solid var(--line);
+    border-radius: 12px; padding: 4px; gap:4px;
+  }
+  .toggle-opt{
+    flex:1; text-align:center; padding: 10px 0; border-radius: 9px; font-size: 13.5px;
+    font-weight:600; cursor:pointer; color: var(--text-dim); display:flex;
+    align-items:center; justify-content:center; gap:6px;
+  }
+  .toggle-opt.active{ background: var(--surface-hi); color: var(--text); }
+
+  .bg-grid{ display:grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 12px; }
+  .bg-swatch{ aspect-ratio: 1; border-radius: 10px; cursor:pointer; border: 2px solid transparent; position:relative; }
+  .bg-swatch.selected{ border-color: var(--xbox); }
+  .bg-swatch.selected::after{
+    content:'✓'; position:absolute; inset:0; display:flex; align-items:center;
+    justify-content:center; color:#fff; font-size:14px; font-weight:700;
+    text-shadow: 0 1px 2px rgba(0,0,0,0.5);
+  }
+
+  .custom-bg-row{ display:flex; gap: 8px; margin-bottom: 8px; }
+  .color-input-wrap{
+    display:flex; align-items:center; gap:10px; background: var(--surface);
+    border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; flex:1;
+  }
+  .color-input-wrap input[type="color"]{
+    width: 30px; height:30px; border:none; border-radius:6px; padding:0; cursor:pointer; background:none;
+  }
+  .color-input-wrap span{ font-size: 13px; color: var(--text-dim); }
+
+  .upload-btn{
+    display:flex; align-items:center; justify-content:center; gap:8px; width:100%;
+    background: var(--surface); border: 1px dashed var(--line); color: var(--text-dim);
+    border-radius: 10px; padding: 14px; font-size: 13.5px; cursor:pointer; font-family:'Inter', sans-serif;
+  }
+  .upload-btn:hover{ background: var(--surface-hi); }
+  input[type="file"]{ display:none; }
+
+  .reset-btn{
+    width:100%; background: none; border: 1px solid var(--line); color: var(--text-dim);
+    border-radius: 10px; padding: 10px 0; font-size: 13px; cursor:pointer; margin-top: 4px;
+  }
+  .reset-btn:hover{ color: var(--text); border-color: var(--text-dim); }
+
+  .signout-btn{
+    width:100%; background: none; border: 1px solid rgba(217,92,74,0.4); color: var(--danger);
+    border-radius: 11px; padding: 12px 0; font-size: 14px; font-weight:600; cursor:pointer;
+  }
+  .signout-btn:hover{ background: rgba(217,92,74,0.08); }
+
+  .toast{
+    position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(10px);
+    background: var(--surface-hi, #1B1F26); color: var(--text, #F2F4F6);
+    border: 1px solid var(--line, #262B33); padding: 11px 18px; border-radius: 10px;
+    font-size: 13.5px; font-weight:600; opacity: 0; pointer-events:none;
+    transition: opacity 0.25s ease, transform 0.25s ease; z-index: 50;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.3);
+  }
+  .toast.show{ opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+
+<div class="device view-auth" id="device">
+  <div class="bg-scrim" id="bg-scrim"></div>
+
+  <div class="screen">
+
+    <!-- AUTH -->
+    <div class="sub-view active" id="view-auth">
+      <div class="auth-wrap">
+        <div class="auth-logo">
+          <h1>Cat<span>a</span>log</h1>
+          <p>Your hub for games, tasks and notes.</p>
+        </div>
+
+        <div class="auth-tabs">
+          <div class="auth-tab active" id="tab-login" onclick="setAuthMode('login')">Log in</div>
+          <div class="auth-tab" id="tab-signup" onclick="setAuthMode('signup')">Sign up</div>
+        </div>
+
+        <button class="oauth-btn" onclick="oauthSignIn('Google')">
+          <span class="oauth-icon">G</span> Sign in with Google
+        </button>
+        <button class="oauth-btn" onclick="oauthSignIn('Outlook')">
+          <span class="oauth-icon">◫</span> Continue with Outlook
+        </button>
+
+        <div class="divider">or with email</div>
+
+        <div id="signup-name-field" class="field" style="display:none;">
+          <label>Name</label>
+          <input type="text" id="signup-name" placeholder="Your name">
+        </div>
+        <div class="field">
+          <label>Email</label>
+          <input type="email" id="auth-email" placeholder="you@example.com">
+        </div>
+        <div class="field">
+          <label>Password</label>
+          <input type="password" id="auth-password" placeholder="••••••••">
+        </div>
+
+        <p class="auth-error" id="auth-error"></p>
+
+        <button class="primary-btn" id="auth-submit" onclick="emailAuth()">Log in</button>
+      </div>
+    </div>
+
+    <!-- HOME -->
+    <div class="sub-view" id="home">
+      <header class="home-head">
+        <div>
+          <p class="eyebrow">Your hub</p>
+          <h1 class="logo">Cat<span>a</span>log</h1>
+        </div>
+        <div class="head-actions">
+          <div class="icon-btn" onclick="openView('settings')">⚙</div>
+          <div class="avatar" id="home-avatar">?</div>
+        </div>
+      </header>
+
+      <button class="oauth-btn" id="install-btn" style="display:none; margin-bottom:16px;" onclick="installApp()">
+        <span class="oauth-icon">⭳</span> Install Catalog on this device
+      </button>
+
+      <div class="rows">
+        <div class="row" onclick="openView('xbox')">
+          <div class="icon-badge xbox">🎮</div>
+          <div class="row-body">
+            <p class="row-title">Xbox</p>
+            <p class="row-sub" id="xbox-summary">No games yet</p>
+          </div>
+          <div class="chevron">›</div>
+        </div>
+
+        <div class="row" onclick="openView('todo')">
+          <div class="icon-badge todo">✓</div>
+          <div class="row-body">
+            <p class="row-title">To-Do</p>
+            <p class="row-sub" id="todo-summary">No tasks yet</p>
+          </div>
+          <div class="chevron">›</div>
+        </div>
+
+        <div class="row" onclick="openView('notes')">
+          <div class="icon-badge notes">📝</div>
+          <div class="row-body">
+            <p class="row-title">Notes Tracker</p>
+            <p class="row-sub" id="notes-summary">No notes yet</p>
+          </div>
+          <div class="chevron">›</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- XBOX VIEW -->
+    <div class="sub-view" id="view-xbox">
+      <div class="subhead">
+        <button class="back-btn" onclick="goHome()">←</button>
+        <span class="dot"></span>
+        <h2>Xbox</h2>
+      </div>
+
+      <div class="add-row">
+        <input type="text" id="xbox-input" placeholder="Add a game...">
+        <select id="xbox-status">
+          <option value="backlog">Backlog</option>
+          <option value="playing">Playing</option>
+          <option value="completed">Completed</option>
+        </select>
+        <button class="add-btn" onclick="addGame()">+</button>
+      </div>
+
+      <div class="list" id="xbox-list"></div>
+    </div>
+
+    <!-- TODO VIEW -->
+    <div class="sub-view" id="view-todo">
+      <div class="subhead">
+        <button class="back-btn" onclick="goHome()">←</button>
+        <span class="dot"></span>
+        <h2>To-Do</h2>
+      </div>
+
+      <div class="add-row">
+        <input type="text" id="todo-input" placeholder="Add a task..." onkeydown="if(event.key==='Enter')addTodo()">
+        <button class="add-btn" onclick="addTodo()">+</button>
+      </div>
+
+      <div class="list" id="todo-list"></div>
+    </div>
+
+    <!-- NOTES VIEW -->
+    <div class="sub-view" id="view-notes">
+      <div class="subhead">
+        <button class="back-btn" onclick="goHome()">←</button>
+        <span class="dot"></span>
+        <h2>Notes Tracker</h2>
+      </div>
+
+      <div class="add-row">
+        <textarea id="notes-input" placeholder="Write a note..."></textarea>
+        <button class="add-btn" onclick="addNote()" style="align-self:flex-start;">+</button>
+      </div>
+
+      <div class="list" id="notes-list"></div>
+    </div>
+
+    <!-- SETTINGS VIEW -->
+    <div class="sub-view" id="view-settings">
+      <div class="subhead">
+        <button class="back-btn" onclick="goHome()">←</button>
+        <span class="dot"></span>
+        <h2>Settings</h2>
+      </div>
+
+      <div class="settings-group">
+        <p class="settings-label">Account</p>
+        <div class="account-card">
+          <div class="avatar" id="settings-avatar">?</div>
+          <div class="info">
+            <p class="name" id="settings-name">—</p>
+            <p class="method" id="settings-method">—</p>
+          </div>
+        </div>
+        <button class="signout-btn" onclick="signOut()">Sign out</button>
+      </div>
+
+      <div class="settings-group">
+        <p class="settings-label">Appearance</p>
+        <div class="toggle-row">
+          <div class="toggle-opt active" id="mode-dark" onclick="setMode('dark')">🌙 Dark</div>
+          <div class="toggle-opt" id="mode-light" onclick="setMode('light')">☀️ Light</div>
+        </div>
+      </div>
+
+      <div class="settings-group">
+        <p class="settings-label">Background</p>
+
+        <div class="bg-grid" id="bg-grid">
+          <div class="bg-swatch selected" data-bg="none" style="background:#0B0D10;" onclick="setPresetBg('none', this)"></div>
+          <div class="bg-swatch" data-bg="aurora" style="background: linear-gradient(135deg,#1E4E22,#0B0D10);" onclick="setPresetBg('aurora', this)"></div>
+          <div class="bg-swatch" data-bg="sunset" style="background: linear-gradient(135deg,#4A3A1C,#0B0D10);" onclick="setPresetBg('sunset', this)"></div>
+          <div class="bg-swatch" data-bg="dusk" style="background: linear-gradient(135deg,#232F52,#0B0D10);" onclick="setPresetBg('dusk', this)"></div>
+        </div>
+
+        <div class="custom-bg-row">
+          <div class="color-input-wrap">
+            <input type="color" id="custom-color" value="#14171C" oninput="setCustomColor(this.value)">
+            <span>Custom solid color</span>
+          </div>
+        </div>
+
+        <label class="upload-btn" for="bg-upload">🖼 Upload your own image</label>
+        <input type="file" id="bg-upload" accept="image/*" onchange="handleBgUpload(event)">
+
+        <button class="reset-btn" onclick="resetBg()">Reset to default</button>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  // ---------- in-memory state ----------
+  let games = [];
+  let todos = [];
+  let notes = [];
+  let nextId = 1;
+
+  let authMode = 'login';
+  let currentUser = null; // { name, email, method }
+  const GOOGLE_CLIENT_ID = window.GOOGLE_CLIENT_ID || '837556051884-77iola1mg20q2jdeujglrh7r2kdqlcji.apps.googleusercontent.com';
+  const GOOGLE_REDIRECT_URI = 'http://localhost:5500';
+  let googleTokenClient = null;
+  let googleAuthReady = false;
+
+  // ---------- navigation ----------
+  function openView(name){
+    document.querySelectorAll('.sub-view').forEach(v => v.classList.remove('active'));
+    document.getElementById('view-' + name).classList.add('active');
+    const device = document.getElementById('device');
+    device.classList.remove('view-xbox','view-todo','view-notes','view-settings','view-auth');
+    device.classList.add('view-' + name);
+    if(name === 'settings') syncSettingsPanel();
+  }
+
+  function goHome(){
+    document.querySelectorAll('.sub-view').forEach(v => v.classList.remove('active'));
+    document.getElementById('home').classList.add('active');
+    const device = document.getElementById('device');
+    device.classList.remove('view-xbox','view-todo','view-notes','view-settings','view-auth');
+    renderSummaries();
+  }
+
+  function showToast(msg){
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(window._toastTimer);
+    window._toastTimer = setTimeout(() => t.classList.remove('show'), 2200);
+  }
+
+  // ---------- AUTH ----------
+  function setAuthMode(mode){
+    authMode = mode;
+    document.getElementById('tab-login').classList.toggle('active', mode === 'login');
+    document.getElementById('tab-signup').classList.toggle('active', mode === 'signup');
+    document.getElementById('signup-name-field').style.display = mode === 'signup' ? 'block' : 'none';
+    document.getElementById('auth-submit').textContent = mode === 'signup' ? 'Create account' : 'Log in';
+    document.getElementById('auth-error').textContent = '';
+  }
+
+  function oauthSignIn(provider){
+    if(provider === 'Google'){
+      startGoogleSignIn();
+      return;
+    }
+
+    const email = provider === 'Outlook' ? 'you@outlook.com' : 'you@example.com';
+    currentUser = { name: provider + ' User', email, method: 'Continued with ' + provider };
+    enterApp();
+  }
+
+  function loadGoogleAuth(callback){
+    if (window.google && window.google.accounts && window.google.accounts.oauth2) {
+      googleAuthReady = true;
+      callback();
+      return;
+    }
+
+    if (document.getElementById('google-gsi-script')) {
+      const interval = setInterval(() => {
+        if (window.google && window.google.accounts && window.google.accounts.oauth2) {
+          clearInterval(interval);
+          googleAuthReady = true;
+          callback();
+        }
+      }, 200);
+      return;
+    }
+
+    const script = document.createElement('script');
+    script.id = 'google-gsi-script';
+    script.src = 'https://accounts.google.com/gsi/client';
+    script.async = true;
+    script.defer = true;
+    script.onload = () => {
+      googleAuthReady = true;
+      callback();
+    };
+    script.onerror = () => {
+      showToast('Google sign-in script could not be loaded.');
+    };
+    document.head.appendChild(script);
+  }
+
+  function startGoogleSignIn(){
+    if (!GOOGLE_CLIENT_ID || GOOGLE_CLIENT_ID.includes('YOUR_GOOGLE_CLIENT_ID_HERE')) {
+      showToast('Add a real Google Client ID to enable Google sign-in.');
+      return;
+    }
+
+    if (!window.location.href.startsWith('http') && !window.location.href.startsWith('https')) {
+      showToast('Serve this page over localhost or HTTPS for Google sign-in to work.');
+      return;
+    }
+
+    if (window.location.origin !== GOOGLE_REDIRECT_URI) {
+      showToast('Open the app at ' + GOOGLE_REDIRECT_URI + ' for Google sign-in.');
+      return;
+    }
+
+    loadGoogleAuth(() => {
+      if (!googleTokenClient) {
+        googleTokenClient = google.accounts.oauth2.initTokenClient({
+          client_id: GOOGLE_CLIENT_ID,
+          scope: 'openid profile email',
+          redirect_uri: GOOGLE_REDIRECT_URI,
+          callback: (response) => {
+            if (response.error) {
+              showToast('Google sign-in was cancelled or failed.');
+              return;
+            }
+            fetchUserProfile(response.access_token);
+          }
+        });
+      }
+      googleTokenClient.requestAccessToken();
+    });
+  }
+
+  function fetchUserProfile(accessToken){
+    fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
+      headers: { Authorization: 'Bearer ' + accessToken }
+    })
+      .then((res) => {
+        if (!res.ok) throw new Error('Unable to get Google profile');
+        return res.json();
+      })
+      .then((profile) => {
+        currentUser = {
+          name: profile.name || profile.given_name || 'Google User',
+          email: profile.email || '',
+          method: 'Signed in with Google'
+        };
+        enterApp();
+      })
+      .catch(() => {
+        showToast('Google sign-in could not be completed.');
+      });
+  }
+
+  function emailAuth(){
+    const email = document.getElementById('auth-email').value.trim();
+    const password = document.getElementById('auth-password').value.trim();
+    const nameField = document.getElementById('signup-name').value.trim();
+    const errorEl = document.getElementById('auth-error');
+
+    if(!email || !password){
+      errorEl.textContent = 'Enter an email and password to continue.';
+      return;
+    }
+    if(!email.includes('@')){
+      errorEl.textContent = 'That email doesn\'t look right.';
+      return;
+    }
+    if(password.length < 4){
+      errorEl.textContent = 'Password should be at least 4 characters.';
+      return;
+    }
+    if(authMode === 'signup' && !nameField){
+      errorEl.textContent = 'Tell us your name to finish signing up.';
+      return;
+    }
+
+    errorEl.textContent = '';
+    currentUser = {
+      name: authMode === 'signup' ? nameField : email.split('@')[0],
+      email,
+      method: 'Signed in with email'
+    };
+    enterApp();
+  }
+
+  function enterApp(){
+    document.getElementById('home-avatar').textContent = initials(currentUser.name);
+    goHome();
+    showToast('Welcome, ' + currentUser.name.split(' ')[0] + '!');
+  }
+
+  function signOut(){
+    currentUser = null;
+    document.getElementById('auth-email').value = '';
+    document.getElementById('auth-password').value = '';
+    document.getElementById('signup-name').value = '';
+    setAuthMode('login');
+    openView('auth');
+    showToast('Signed out');
+  }
+
+  function initials(name){
+    return name.split(' ').map(p => p[0]).join('').slice(0,2).toUpperCase();
+  }
+
+  // ---------- SETTINGS: theme ----------
+  function setMode(mode){
+    const device = document.getElementById('device');
+    device.classList.toggle('light', mode === 'light');
+    document.getElementById('mode-dark').classList.toggle('active', mode === 'dark');
+    document.getElementById('mode-light').classList.toggle('active', mode === 'light');
+  }
+
+  function syncSettingsPanel(){
+    if(currentUser){
+      document.getElementById('settings-avatar').textContent = initials(currentUser.name);
+      document.getElementById('settings-name').textContent = currentUser.name;
+      document.getElementById('settings-method').textContent = currentUser.method + ' · ' + currentUser.email;
+    }
+  }
+
+  // ---------- SETTINGS: background ----------
+  const presetBgs = {
+    none:   'none',
+    aurora: 'linear-gradient(160deg, #12351a 0%, #0B0D10 60%)',
+    sunset: 'linear-gradient(160deg, #3a2a13 0%, #0B0D10 60%)',
+    dusk:   'linear-gradient(160deg, #16204a 0%, #0B0D10 60%)'
+  };
+
+  function setPresetBg(key, el){
+    document.querySelectorAll('.bg-swatch').forEach(s => s.classList.remove('selected'));
+    el.classList.add('selected');
+    const device = document.getElementById('device');
+    device.style.backgroundImage = presetBgs[key] === 'none' ? '' : presetBgs[key];
+    device.style.backgroundColor = '';
+  }
+
+  function setCustomColor(hex){
+    document.querySelectorAll('.bg-swatch').forEach(s => s.classList.remove('selected'));
+    const device = document.getElementById('device');
+    device.style.backgroundImage = '';
+    device.style.backgroundColor = hex;
+  }
+
+  function handleBgUpload(event){
+    const file = event.target.files[0];
+    if(!file) return;
+    const reader = new FileReader();
+    reader.onload = function(e){
+      document.querySelectorAll('.bg-swatch').forEach(s => s.classList.remove('selected'));
+      const device = document.getElementById('device');
+      device.style.backgroundColor = '';
+      device.style.backgroundImage = 'url(' + e.target.result + ')';
+      showToast('Background updated');
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function resetBg(){
+    const device = document.getElementById('device');
+    device.style.backgroundImage = '';
+    device.style.backgroundColor = '';
+    document.querySelectorAll('.bg-swatch').forEach(s => s.classList.remove('selected'));
+    document.querySelector('.bg-swatch[data-bg="none"]').classList.add('selected');
+    showToast('Background reset');
+  }
+
+  // ---------- HOME summaries ----------
+  function renderSummaries(){
+    document.getElementById('xbox-summary').textContent =
+      games.length ? games.length + ' game' + (games.length>1?'s':'') + ' tracked' : 'No games yet';
+
+    const openTodos = todos.filter(t => !t.done).length;
+    document.getElementById('todo-summary').textContent =
+      todos.length ? openTodos + ' pending · ' + todos.length + ' total' : 'No tasks yet';
+
+    document.getElementById('notes-summary').textContent =
+      notes.length ? notes.length + ' note' + (notes.length>1?'s':'') : 'No notes yet';
+  }
+
+  // ---------- Xbox ----------
+  function addGame(){
+    const input = document.getElementById('xbox-input');
+    const status = document.getElementById('xbox-status');
+    const name = input.value.trim();
+    if(!name) return;
+    games.unshift({ id: nextId++, name, status: status.value });
+    input.value = '';
+    renderGames();
+  }
+  function removeGame(id){ games = games.filter(g => g.id !== id); renderGames(); }
+  function renderGames(){
+    const list = document.getElementById('xbox-list');
+    if(games.length === 0){
+      list.innerHTML = '<div class="empty"><div class="big">🎮</div>Nothing in the backlog. Add a game to get started.</div>';
+      return;
+    }
+    list.innerHTML = games.map(g => `
+      <div class="item">
+        <div class="item-text"><p class="item-title">${escapeHtml(g.name)}</p></div>
+        <span class="status-chip ${g.status}">${g.status.charAt(0).toUpperCase() + g.status.slice(1)}</span>
+        <button class="del-btn" onclick="removeGame(${g.id})">✕</button>
+      </div>
+    `).join('');
+  }
+
+  // ---------- To-Do ----------
+  function addTodo(){
+    const input = document.getElementById('todo-input');
+    const text = input.value.trim();
+    if(!text) return;
+    todos.unshift({ id: nextId++, text, done: false });
+    input.value = '';
+    renderTodos();
+  }
+  function toggleTodo(id){ todos = todos.map(t => t.id === id ? {...t, done: !t.done} : t); renderTodos(); }
+  function removeTodo(id){ todos = todos.filter(t => t.id !== id); renderTodos(); }
+  function renderTodos(){
+    const list = document.getElementById('todo-list');
+    if(todos.length === 0){
+      list.innerHTML = '<div class="empty"><div class="big">✓</div>No tasks yet. Add your first one above.</div>';
+      return;
+    }
+    list.innerHTML = todos.map(t => `
+      <div class="item">
+        <div class="checkbox ${t.done?'checked':''}" onclick="toggleTodo(${t.id})">${t.done?'✓':''}</div>
+        <div class="item-text"><p class="item-title ${t.done?'done':''}">${escapeHtml(t.text)}</p></div>
+        <button class="del-btn" onclick="removeTodo(${t.id})">✕</button>
+      </div>
+    `).join('');
+  }
+
+  // ---------- Notes ----------
+  function addNote(){
+    const input = document.getElementById('notes-input');
+    const text = input.value.trim();
+    if(!text) return;
+    const ts = new Date();
+    notes.unshift({ id: nextId++, text, ts: ts.toLocaleDateString(undefined,{month:'short', day:'numeric'}) + ' · ' + ts.toLocaleTimeString(undefined,{hour:'numeric', minute:'2-digit'}) });
+    input.value = '';
+    renderNotes();
+  }
+  function removeNote(id){ notes = notes.filter(n => n.id !== id); renderNotes(); }
+  function renderNotes(){
+    const list = document.getElementById('notes-list');
+    if(notes.length === 0){
+      list.innerHTML = '<div class="empty"><div class="big">📝</div>No notes yet. Jot something down above.</div>';
+      return;
+    }
+    list.innerHTML = notes.map(n => `
+      <div class="item">
+        <div class="item-text">
+          <p class="item-title">${escapeHtml(n.text)}</p>
+          <p class="item-meta">${n.ts}</p>
+        </div>
+        <button class="del-btn" onclick="removeNote(${n.id})">✕</button>
+      </div>
+    `).join('');
+  }
+
+  function escapeHtml(str){
+    const div = document.createElement('div');
+    div.textContent = str;
+    return div.innerHTML;
+  }
+
+  // initial render
+  renderGames();
+  renderTodos();
+  renderNotes();
+  renderSummaries();
+
+  // ---------- PWA install ----------
+  let deferredInstallPrompt = null;
+
+  window.addEventListener('beforeinstallprompt', (event) => {
+    event.preventDefault();
+    deferredInstallPrompt = event;
+    const btn = document.getElementById('install-btn');
+    if (btn) btn.style.display = 'flex';
+  });
+
+  function installApp(){
+    if (!deferredInstallPrompt) return;
+    deferredInstallPrompt.prompt();
+    deferredInstallPrompt.userChoice.then((choice) => {
+      document.getElementById('install-btn').style.display = 'none';
+      if (choice.outcome === 'accepted') showToast('Catalog installed!');
+      deferredInstallPrompt = null;
+    });
+  }
+
+  window.addEventListener('appinstalled', () => {
+    const btn = document.getElementById('install-btn');
+    if (btn) btn.style.display = 'none';
+  });
+
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('sw.js').catch(() => {});
+    });
+  }
+</script>
+</body>
+</html>
